@@ -1,26 +1,34 @@
-from langchain.document_loaders import PyPDFLoader, DirectoryLoader
-from langchain.text_splitter import RecursiveCharacterTextSplitter
-from langchain.embeddings import HuggingFaceEmbeddings
-from typing import List
+from pathlib import Path
+from typing import List, Optional, Union
+
 from langchain.schema import Document
+from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_community.document_loaders import CSVLoader
+from langchain_community.embeddings import HuggingFaceEmbeddings
 
 
-#Extract Data From the PDF File
-def load_pdf_file(data):
-    loader= DirectoryLoader(data,
-                            glob="*.pdf",
-                            loader_cls=PyPDFLoader)
+# Load a single CSV file as Documents
+def load_csv_file(
+    csv_path: Union[str, Path],
+    text_column: Optional[str] = None,   # e.g., "text", "body", "question"
+    encoding: str = "utf-8",
+) -> List[Document]:
+    """
+    Converts each CSV row into a LangChain Document.
+    If `text_column` is provided, the column is used as page_content.
+    Otherwise, the whole row is stringified.
+    """
+    loader_kwargs = {"encoding": encoding}
+    if text_column:
+        loader_kwargs["source_column"] = text_column
 
-    documents=loader.load()
-
-    return documents
-
+    loader = CSVLoader(file_path=str(csv_path), **loader_kwargs)
+    return loader.load()
 
 
 def filter_to_minimal_docs(docs: List[Document]) -> List[Document]:
     """
-    Given a list of Document objects, return a new list of Document objects
-    containing only 'source' in metadata and the original page_content.
+    Keep only page_content and 'source' in metadata.
     """
     minimal_docs: List[Document] = []
     for doc in docs:
@@ -28,22 +36,26 @@ def filter_to_minimal_docs(docs: List[Document]) -> List[Document]:
         minimal_docs.append(
             Document(
                 page_content=doc.page_content,
-                metadata={"source": src}
+                metadata={"source": src},
             )
         )
     return minimal_docs
 
 
+def text_split(
+    extracted_data: List[Document],
+    chunk_size: int = 500,
+    chunk_overlap: int = 20,
+) -> List[Document]:
+    splitter = RecursiveCharacterTextSplitter(
+        chunk_size=chunk_size,
+        chunk_overlap=chunk_overlap,
+    )
+    return splitter.split_documents(extracted_data)
 
-#Split the Data into Text Chunks
-def text_split(extracted_data):
-    text_splitter=RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=20)
-    text_chunks=text_splitter.split_documents(extracted_data)
-    return text_chunks
 
-
-
-#Download the Embeddings from HuggingFace 
 def download_hugging_face_embeddings():
-    embeddings=HuggingFaceEmbeddings(model_name='sentence-transformers/all-MiniLM-L6-v2')  #this model return 384 dimensions
-    return embeddings
+    """
+    384-dim embeddings; ensure Pinecone index dimension=384.
+    """
+    return HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")

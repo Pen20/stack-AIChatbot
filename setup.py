@@ -1,10 +1,19 @@
 from setuptools import find_packages, setup
 
 setup(
-  name="medical_chatbot",
-  version="0.1.0",
-  author="Dogbalou Motognon Wastalas",
-  author_email="wastalasdassise@gmail.com",
-  packages=find_packages(),
-  install_requires=[]
+    name="stack_chatbot",
+    version="0.1.0",
+    author="Dogbalou Motognon Wastalas",
+    author_email="wastalasdassise@gmail.com",
+    packages=find_packages(),
+    install_requires=[
+        "langchain==0.3.26",
+        "flask==3.1.1",
+        "sentence-transformers==4.1.0",
+        "pandas==2.2.2",
+        "python-dotenv==1.1.0",
+        "langchain-pinecone==0.2.8",
+        "langchain-openai==0.3.24",
+        "langchain-community==0.3.26"
+    ]
 )
